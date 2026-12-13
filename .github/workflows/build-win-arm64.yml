@@ -1,0 +1,25 @@
+name: build-win-arm64-native
+on:
+  push:
+    branches: [ tmp-build-win-arm64 ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows arm64 and x86_64 mvndnative.dll via dockcross
+        working-directory: native
+        run: |
+          sha256sum src/main/resources/org/mvndaemon/mvnd/nativ/Windows/x86_64/mvndnative.dll | tee ../x64-before.txt
+          make win-arm64
+          make win-x86_64
+          sha256sum src/main/resources/org/mvndaemon/mvnd/nativ/Windows/*/mvndnative.dll
+          git status --short
+      - name: Inspect PE headers and imports
+        working-directory: native
+        run: |
+          target/dockcross/dockcross-windows-arm64 --image dockcross/windows-arm64@sha256:0a0dfdb4ce3d1e3a426615282a7dbcf5ec05847d8a04377280bd1ef0bc1432d0 bash -c 'which aarch64-w64-mingw32-gcc; aarch64-w64-mingw32-gcc --version | head -2; llvm-objdump -p src/main/resources/org/mvndaemon/mvnd/nativ/Windows/arm64/mvndnative.dll | grep -E "Magic|Machine|DLL Name|Export|Java_" ; llvm-objdump -p src/main/resources/org/mvndaemon/mvnd/nativ/Windows/x86_64/mvndnative.dll | grep -E "DLL Name|Java_"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mvndnative-windows
+          path: native/src/main/resources/org/mvndaemon/mvnd/nativ/Windows/
